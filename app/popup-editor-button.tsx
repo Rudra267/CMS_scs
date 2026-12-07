@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent } from "react";
+import { useAnimatedPresence } from "./use-animated-presence";
 
 type Popup = {
   id: number;
@@ -28,6 +29,7 @@ function ImageCell({ preview, label }: { preview: string; label: string }) {
 
 export default function PopupEditorButton() {
   const [open, setOpen] = useState(false);
+  const modalPresence = useAnimatedPresence(open);
   const [view, setView] = useState<"list" | "edit">("list");
   const [popups, setPopups] = useState<Popup[]>(initialPopups);
   const [draft, setDraft] = useState<Popup | null>(null);
@@ -36,11 +38,16 @@ export default function PopupEditorButton() {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") view === "edit" ? setView("list") : closeModal();
+      if (event.key !== "Escape") return;
+      if (view === "edit") setView("list");
+      else {
+        setOpen(false);
+        setDraft(null);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [open, view]);
 
   const closeModal = () => { setOpen(false); setView("list"); setDraft(null); };
   const updateDraft = (updates: Partial<Popup>) => setDraft((current) => current ? { ...current, ...updates } : current);
@@ -60,7 +67,7 @@ export default function PopupEditorButton() {
 
   return <>
     <button className="edit-button" type="button" onClick={() => { setView("list"); setOpen(true); }}><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L20 7a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M13 20h8"/></svg><span>Edit</span></button>
-    {open && <div className="banner-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
+    {modalPresence.mounted && <div className={`banner-modal-backdrop ${modalPresence.className}`} onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
       <section className="banner-modal popup-modal" role="dialog" aria-modal="true" aria-labelledby="popup-modal-title">
         <header className="banner-modal-header">
           {view === "list" ? <div><p className="banner-modal-eyebrow">HOMEPAGE CONTENT</p><h2 id="popup-modal-title">Manage popup content</h2><p className="banner-modal-description">Review and update announcements shown on the homepage.</p></div> : <div><button type="button" className="banner-back-button" onClick={() => setView("list")}>‹ &nbsp; All popups</button><h2 id="popup-modal-title">{isNew ? "Create popup" : "Update popup"}</h2><p className="banner-modal-description">Edit the popup content, link, images, and visibility.</p></div>}

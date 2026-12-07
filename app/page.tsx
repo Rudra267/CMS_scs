@@ -6,6 +6,8 @@ import FacilitiesEditorButton from "./facilities-editor-button";
 import StatisticsEditorButton from "./statistics-editor-button";
 import StoriesNewsEditorButton from "./stories-news-editor-button";
 import AdmissionsCtaEditorButton from "./admissions-cta-editor-button";
+import BranchSelector from "./branch-selector";
+import HomepageActivity from "./homepage-activity";
 
 function Icon({ name, size = 24 }: { name: string; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
@@ -50,15 +52,20 @@ function SectionIcon({ name }: { name: string }) {
   return <svg width="32" height="32" viewBox="0 0 38 38" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 31V23h6v8m4 0V15h6v16m4 0V7h6v24M4 32h30"/></svg>;
 }
 
-export default function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const query = await searchParams;
+  const isBranch = query.scope === "branch";
+  const branchId = Array.isArray(query.branchId) ? query.branchId[0] : query.branchId;
+  const scopeLabel = isBranch ? "Branch" : "Corporate";
+
   return (
       <main className="main-area" id="home">
         <header className="topbar">
-          <div className="breadcrumbs"><span>CMS</span><b>/</b><span>Corporate</span><b>/</b><strong>Home</strong></div>
+          <div className="breadcrumbs"><span>CMS</span><b>/</b><span>{scopeLabel}</span><b>/</b><strong>Home</strong></div>
         </header>
         <section className="page-heading">
-          <div><p className="eyebrow">CORPORATE WEBSITE</p><h1>Homepage content</h1><p className="subtitle">Manage what visitors see on the school homepage.</p></div>
-          <a className="view-button" href="https://srichaitanyaschool.net/" target="_blank" rel="noreferrer"><Icon name="external" size={20}/>View website</a>
+          <div><p className="eyebrow">{scopeLabel.toUpperCase()} WEBSITE</p><h1>{isBranch ? "Branch Homepage content" : "Homepage content"}</h1><p className="subtitle">{isBranch ? "Select a branch to manage its section overrides and corporate fallbacks." : "Manage the default content shown across all school branches."}</p></div>
+          <div className="page-heading-actions">{isBranch && <BranchSelector/>}<a className="view-button" href="https://srichaitanyaschool.net/" target="_blank" rel="noreferrer"><Icon name="external" size={20}/>View website</a></div>
         </section>
         <section className="sections-card" aria-labelledby="sections-title">
           <div className="card-heading"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h2 id="sections-title">Homepage sections</h2></div></div>
@@ -81,7 +88,7 @@ export default function Home() {
               </article>
             ))}
           </div>
-          <div className="card-footer"><span>Last updated <strong>Today, 10:42 AM</strong></span><a href="#activity">View activity <span aria-hidden="true">→</span></a></div>
+          <HomepageActivity branchId={isBranch ? branchId : undefined}/>
         </section>
         <footer className="page-footer"><span>© 2026 Sri Chaitanya Schools</span><span>CMS <i/> Corporate</span></footer>
       </main>
